@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://generativelanguage.googleapis.com https://api.openai.com https://api.anthropic.com https://api.deepseek.com; img-src 'self' data:;" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self'; img-src 'self' data: blob:;" />
   <title>AI Chat Overlay</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
@@ -11,10 +11,10 @@
 <body>
   <div class="app-container">
 
-    <!-- ═══ PROFILE & TRIAL TOKENS VIEW ═══ -->
+    <!-- ═══ PROFILE & BETA VIEW ═══ -->
     <div id="profile-view" class="view hidden">
       <div class="view-close-row">
-        <button id="profile-close-btn" class="btn-close-win" title="Свернуть (Esc)">
+        <button id="profile-close-btn" class="btn-close-win" title="Закрыть (Esc)">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
       </div>
@@ -23,43 +23,45 @@
           <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
         </div>
         <h2>Профиль</h2>
-        <p class="setup-sub">Бесплатное тестирование (1000 токенов)</p>
+        <p class="setup-sub">Тестовый режим и лимиты</p>
 
-        <!-- Token Balance Card -->
-        <div class="token-card">
-          <div class="token-main-num">
-            <span id="trial-tokens-left">1000</span>
-            <span class="token-total-label">/ 1000 токенов</span>
+        <div class="beta-card">
+          <div class="beta-card-head">
+            <span class="beta-card-title">Тестовый режим <span class="beta-badge">BETA</span></span>
+            <span id="beta-status" class="beta-status off">Выключен</span>
+          </div>
+          <p class="beta-card-desc">Бесплатный доступ к моделям из открытых источников без собственного API-ключа. После активации модели появятся в общем списке.</p>
+
+          <div id="beta-code-row" class="beta-field">
+            <label class="models-form-label" for="beta-code-input">Промокод</label>
+            <input type="text" id="beta-code-input" placeholder="Введите промокод (если требуется)" spellcheck="false" autocomplete="off" />
           </div>
 
-          <!-- Progress Bar with dynamic color (Green -> Yellow -> Red) -->
-          <div class="token-progress-track">
-            <div id="trial-progress-bar" class="token-progress-fill" style="width: 100%; background: #22c55e;"></div>
+          <div id="beta-quota" class="beta-quota hidden">
+            <div class="beta-quota-row"><span>Лимит на сегодня</span><span id="beta-quota-text" class="token-stat-val">0 / 0</span></div>
+            <div class="token-progress-track"><div id="beta-quota-bar" class="token-progress-fill" style="width:0%;background:#22c55e;"></div></div>
+            <div id="beta-quota-hint" class="beta-quota-hint"></div>
           </div>
 
-          <div class="token-stats-row">
-            <div class="token-stat-item">
-              <span class="token-stat-lbl">Расход:</span>
-              <span id="trial-tokens-used" class="token-stat-val">0</span>
-            </div>
-            <div class="token-stat-item">
-              <span class="token-stat-lbl">Статус:</span>
-              <span id="trial-tokens-status" class="token-stat-val" style="color:#22c55e;">Активен</span>
-            </div>
+          <div id="beta-models" class="beta-models hidden"></div>
+          <div id="beta-notice" class="beta-notice hidden"></div>
+          <div id="beta-error" class="setup-error hidden"></div>
+
+          <div class="beta-actions">
+            <button id="beta-activate-btn" class="btn-accent">Активировать тестовый режим</button>
+            <button id="beta-refresh-btn" class="btn-secondary hidden">Обновить</button>
+            <button id="beta-disable-btn" class="btn-secondary hidden">Отключить</button>
           </div>
         </div>
 
-        <div style="display:flex;gap:8px;width:100%;max-width:320px;margin-top:16px;">
-          <button id="trial-reset-btn" class="btn-secondary" style="flex:1;padding:8px 12px;font-size:11px;">Сбросить до 1000</button>
-          <button id="profile-back-btn" class="btn-accent" style="flex:1;padding:8px 12px;font-size:11px;margin-bottom:0;">Назад в чат</button>
-        </div>
+        <button id="profile-back-btn" class="btn-secondary" style="margin-top:12px;">Назад в чат</button>
       </div>
     </div>
 
     <!-- ═══ SETTINGS VIEW ═══ -->
     <div id="settings-view" class="view hidden">
       <div class="view-close-row">
-        <button id="settings-close-btn" class="btn-close-win" title="Свернуть (Esc)">
+        <button id="settings-close-btn" class="btn-close-win" title="Закрыть (Esc)">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
       </div>
@@ -118,7 +120,6 @@
           </div>
         </div>
 
-        <!-- Custom Accent Trigger -->
         <div class="settings-row" style="margin-top: 14px; margin-bottom: 4px;">
           <span class="settings-label">Свой цвет акцента</span>
           <button id="open-color-modal-btn" class="btn-secondary" style="width:auto;max-width:none;padding:5px 12px;font-size:11px;display:flex;align-items:center;gap:6px;">
@@ -127,8 +128,39 @@
           </button>
         </div>
 
-        <!-- Hotkey settings -->
-        <div class="settings-row" style="margin-top: 14px; margin-bottom: 2px;">
+        <div class="settings-row" style="margin-top: 12px; margin-bottom: 4px;">
+          <span class="settings-label">Анимация маскота</span>
+          <label class="switch-wrap" title="Включить или отключить анимацию планеты">
+            <input type="checkbox" id="mascot-anim-toggle" checked />
+            <span class="switch-slider"></span>
+          </label>
+        </div>
+
+        <div class="settings-row" style="margin-top: 12px; margin-bottom: 2px;">
+          <span class="settings-label">Планетка на экране</span>
+          <label class="switch-wrap" title="Плавающий помощник поверх окон">
+            <input type="checkbox" id="desktop-mascot-toggle" />
+            <span class="switch-slider"></span>
+          </label>
+        </div>
+        <div class="settings-row" style="margin-top: 10px; margin-bottom: 2px;">
+          <span class="settings-label">Размер планетки</span>
+          <div class="slider-group">
+            <input type="range" id="desktop-mascot-size-slider" min="60" max="160" step="4" value="96" class="slider" />
+            <span id="desktop-mascot-size-val" class="slider-val">96px</span>
+          </div>
+        </div>
+        <p class="hotkey-hint-note">Плавающая планетка поверх окон — нажмите на неё, чтобы открыть чат без горячих клавиш. Убрать можно крестиком при наведении.</p>
+
+        <div class="settings-row" style="margin-top: 12px; margin-bottom: 2px;">
+          <span class="settings-label">Запуск вместе с Windows</span>
+          <label class="switch-wrap" title="Автоматический запуск в трее при включении ПК">
+            <input type="checkbox" id="autostart-toggle" checked />
+            <span class="switch-slider"></span>
+          </label>
+        </div>
+
+        <div class="settings-row" style="margin-top: 12px; margin-bottom: 2px;">
           <span class="settings-label">Горячие клавиши</span>
           <input type="text" id="hotkey-input" class="hotkey-input" value="Ctrl+Shift+Space" readonly title="Нажмите для смены клавиш" />
         </div>
@@ -147,14 +179,13 @@
         </div>
         <div class="models-header-actions">
           <button id="models-back-btn" class="btn-secondary models-top-back-btn">Назад в чат</button>
-          <button id="models-close-btn" class="btn-close-win" title="Свернуть (Esc)">
+          <button id="models-close-btn" class="btn-close-win" title="Закрыть (Esc)">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
           </button>
         </div>
       </div>
 
       <div class="models-layout">
-        <!-- Левая колонка: форма параметров -->
         <div class="models-panel-left">
           <div class="models-panel-title" id="models-form-title">Добавить модель</div>
 
@@ -198,7 +229,6 @@
           </div>
         </div>
 
-        <!-- Правая колонка: сгруппированный список -->
         <div class="models-panel-right">
           <div class="models-panel-title">Список моделей</div>
           <div id="models-list" class="models-grouped-list">
@@ -211,20 +241,20 @@
     <!-- ═══ CHAT VIEW ═══ -->
     <div id="chat-view" class="view hidden">
 
-      <!-- Header -->
       <div class="header">
         <div class="header-left">
           <button id="sidebar-toggle-btn" class="btn-header-key" title="История диалогов">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
           </button>
-          <img src="../assets/icon.png" style="width:22px;height:22px;border-radius:5px;margin:0 5px;" alt="" />
+          <div id="header-mascot" class="mascot mascot-sm" title="AI Assistant"></div>
           <span class="header-title">AI Assistant</span>
+          <span id="header-beta-badge" class="beta-badge hidden" title="Выбрана модель тестового режима">BETA</span>
         </div>
         <div class="header-right">
           <button id="export-chat-btn" class="btn-header-key" title="Экспорт диалога">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
           </button>
-          <button id="profile-btn" class="btn-header-key" title="Профиль и токены (1000)">
+          <button id="profile-btn" class="btn-header-key" title="Профиль и тестовый режим">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
           </button>
           <select id="model-select" class="model-select" title="Выбор модели">
@@ -239,9 +269,7 @@
         </div>
       </div>
 
-      <!-- Main layout -->
       <div class="chat-main-layout">
-        <!-- Sidebar -->
         <aside id="chat-sidebar" class="chat-sidebar">
           <div class="sidebar-header">
             <button id="sidebar-new-chat-btn" class="sidebar-new-btn"><span>+</span> Новый чат</button>
@@ -251,45 +279,75 @@
           </div>
           <div id="sidebar-chats-list" class="sidebar-chats-list"></div>
           <div class="sidebar-footer">
-            <span>AI Overlay v0.20</span>
+            <span id="app-version-label">AI Overlay</span>
           </div>
         </aside>
 
-        <!-- Chat content -->
-        <div class="chat-content-pane">
+        <div class="chat-content-pane" id="chat-content-pane">
           <div class="chat-area" id="chat-area">
             <div class="welcome" id="welcome-msg">
-              <div class="welcome-icon"><img src="../assets/icon.png" style="width:58px;height:58px;border-radius:14px;" alt="" /></div>
-              <p>Напиши вопрос или сделай скриншот</p>
+              <div class="welcome-icon"><div id="welcome-mascot" class="mascot mascot-lg" title="Кликни на меня!"></div></div>
+              <p>Напиши вопрос, сделай скриншот или прикрепи фото / файл</p>
               <span class="shortcut-tag">Ctrl+Shift+Space</span>
             </div>
           </div>
 
-          <!-- Screenshot preview -->
-          <div id="screenshot-preview" class="screenshot-bar hidden">
-            <img id="screenshot-img" src="" alt="" />
-            <span>Скриншот прикреплён</span>
-            <button id="remove-screenshot" class="btn-x" title="Убрать">✕</button>
-          </div>
+          <!-- Attachments preview -->
+          <div id="attachments-bar" class="attachments-bar hidden"></div>
 
           <!-- Bottom bar -->
           <div class="bottom-bar">
             <button id="settings-btn" class="btn-bar" title="Настройки">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
             </button>
+            <button id="attach-photo-btn" class="btn-bar" title="Прикрепить фото (или вставьте Ctrl+V)">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+            </button>
+            <button id="attach-file-btn" class="btn-bar" title="Прикрепить файл (текст, код, PDF)">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+            </button>
             <textarea id="message-input" class="input-field" placeholder="Спроси что-нибудь..." rows="1"></textarea>
             <button id="screenshot-btn" class="btn-bar btn-screenshot" title="Скриншот экрана">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
             </button>
-            <button id="send-btn" class="btn-bar btn-send" title="Отправить">
+            <button id="send-btn" class="btn-bar btn-send" title="Отправить (Enter)">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
             </button>
+          </div>
+          <input type="file" id="photo-input" accept="image/*" multiple hidden />
+          <input type="file" id="file-input" multiple hidden />
+
+          <div id="drop-overlay" class="drop-overlay hidden">
+            <div class="drop-overlay-inner">Отпустите, чтобы прикрепить файлы</div>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- ═══ APP-WIDE MODALS (accessible from any view) ═══ -->
+    <!-- ═══ APP-WIDE MODALS ═══ -->
+
+    <!-- Beta disclaimer -->
+    <div id="beta-disclaimer-modal" class="modal-backdrop hidden">
+      <div class="modal-card" style="max-width:430px;">
+        <div class="modal-header">
+          <h3>⚠ Тестовый режим (Beta)</h3>
+          <button id="beta-disclaimer-close" class="btn-x">✕</button>
+        </div>
+        <div class="modal-body beta-disclaimer-body">
+          <p><b>Это тестовый режим.</b> Модели предоставляются из <b>открытых и бесплатных источников</b> (публичные API) и работают через сервер разработчика.</p>
+          <ul>
+            <li>Запросы и вложения могут обрабатываться, сохраняться и использоваться сторонними сервисами, в том числе для обучения моделей.</li>
+            <li><b>Не передавайте</b> пароли, API-ключи, банковские и паспортные данные, личную переписку, коммерческую тайну и любые конфиденциальные или секретные сведения.</li>
+            <li>Качество и доступность не гарантируются, действуют дневные лимиты.</li>
+          </ul>
+          <label class="beta-check"><input type="checkbox" id="beta-disclaimer-check" /> <span>Я понимаю и не буду отправлять личные и секретные данные</span></label>
+          <div class="beta-modal-actions">
+            <button id="beta-disclaimer-cancel" class="btn-secondary">Отмена</button>
+            <button id="beta-disclaimer-accept" class="btn-accent" disabled>Активировать</button>
+          </div>
+        </div>
+      </div>
+    </div>
 
     <!-- Export Modal -->
     <div id="export-overlay-modal" class="modal-backdrop hidden">

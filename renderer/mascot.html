@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline';" />
+  <title>AI Assistant Helper</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .widget {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+    }
+    .planet-box {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .planet-wrap {
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .planet-box.dragging .planet-wrap { cursor: grabbing; }
+    .planet-wrap svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+      display: block;
+      filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.35));
+    }
+
+    .mascot-float {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: floatY 4.5s ease-in-out infinite;
+    }
+    @keyframes floatY {
+      0%, 100% { transform: translateY(0px) rotate(-1.5deg); }
+      50% { transform: translateY(-4px) rotate(1.5deg); }
+    }
+    .mascot-ring-anim {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: ringRock 6s ease-in-out infinite;
+    }
+    @keyframes ringRock {
+      0%, 100% { transform: rotate(-2deg); }
+      50% { transform: rotate(2.5deg); }
+    }
+    .mascot-eyes-track {
+      transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .mascot-eye {
+      transform-box: fill-box;
+      transform-origin: center;
+      transition: transform 0.14s ease, opacity 0.12s ease;
+    }
+    .mascot-happy-eyes {
+      opacity: 0;
+      transform-box: fill-box;
+      transform-origin: center;
+      transform: scale(0.8);
+      transition: opacity 0.12s ease, transform 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .mascot-happy-eye {
+      fill: none;
+      stroke: #ffffff;
+      stroke-width: 4.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .planet-wrap.is-blinking .mascot-eye { transform: scaleY(0.08); }
+    .planet-wrap.is-squint .mascot-eye.left { transform: scaleY(0.54) scaleX(1.06) rotate(-5deg); }
+    .planet-wrap.is-squint .mascot-eye.right { transform: scaleY(0.54) scaleX(1.06) rotate(5deg); }
+    .planet-wrap.is-happy .mascot-eye { opacity: 0; transform: scaleY(0.2); }
+    .planet-wrap.is-happy .mascot-happy-eyes { opacity: 1; transform: scale(1); }
+    .planet-wrap.is-bouncing .mascot-react {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: bouncePop 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes bouncePop {
+      0% { transform: scale(1, 1); }
+      30% { transform: scale(1.1, 0.9); }
+      65% { transform: scale(0.95, 1.07) translateY(-4px); }
+      100% { transform: scale(1, 1); }
+    }
+
+    /* Крестик привязан вплотную к правому верхнему краю планеты и появляется ТОЛЬКО при наведении */
+    .close-btn {
+      position: absolute;
+      top: calc(18% - 4px);
+      right: calc(18% - 4px);
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      background: rgba(24, 24, 24, 0.88);
+      color: #e8e8e8;
+      font-size: 11px;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(0.75);
+      transition: opacity 0.16s ease, transform 0.16s ease, background 0.14s ease, border-color 0.14s ease;
+      z-index: 10;
+    }
+    .planet-box:hover .close-btn {
+      opacity: 1;
+      pointer-events: auto;
+      transform: scale(1);
+    }
+    .planet-box.dragging .close-btn {
+      opacity: 0 !important;
+      pointer-events: none !important;
+      transform: scale(0.75) !important;
+    }
+    .close-btn:hover {
+      background: #cc3333;
+      border-color: #ef4444;
+      color: #ffffff;
+      transform: scale(1.12);
+    }
+
+    .mascot-static .mascot-float,
+    .mascot-static .mascot-ring-anim,
+    .mascot-static .mascot-react {
+      animation: none !important;
+    }
+    .mascot-static .mascot-eyes-track,
+    .mascot-static .mascot-eye {
+      transition: none !important;
+    }
+  </style>
+</head>
+<body>
+  <div class="widget">
+    <div id="planet-box" class="planet-box">
+      <div id="planet" class="planet-wrap" title="Нажмите, чтобы открыть чат · Перетащите для перемещения">
+        <svg viewBox="0 0 120 120" aria-hidden="true">
+          <defs>
+            <linearGradient id="pg" x1="18%" y1="12%" x2="86%" y2="88%">
+              <stop offset="0%" stop-color="#ffb830"/>
+              <stop offset="48%" stop-color="#ff6b08"/>
+              <stop offset="100%" stop-color="#ef3c00"/>
+            </linearGradient>
+            <linearGradient id="rb" x1="0%" y1="50%" x2="100%" y2="50%">
+              <stop offset="0%" stop-color="#ff9f50"/>
+              <stop offset="100%" stop-color="#ffc38a"/>
+            </linearGradient>
+            <linearGradient id="rf" x1="0%" y1="50%" x2="100%" y2="50%">
+              <stop offset="0%" stop-color="#ffaa5c"/>
+              <stop offset="55%" stop-color="#ffcca0"/>
+              <stop offset="100%" stop-color="#ffe5cc"/>
+            </linearGradient>
+          </defs>
+          <g class="mascot-float">
+            <g class="mascot-react">
+              <g class="mascot-ring-anim">
+                <g transform="rotate(-22 60 60)">
+                  <path d="M 7 60.5 A 53 17 0 0 1 113 60.5 L 103.5 60.5 A 43.5 9.5 0 0 0 16.5 60.5 Z" fill="url(#rb)"/>
+                </g>
+              </g>
+              <circle cx="60" cy="60" r="32" fill="url(#pg)"/>
+              <g class="mascot-eyes-track" id="eyes">
+                <rect class="mascot-eye left" x="45.5" y="48.5" width="9.5" height="17" rx="4.75" fill="#ffffff"/>
+                <rect class="mascot-eye right" x="65" y="48.5" width="9.5" height="17" rx="4.75" fill="#ffffff"/>
+                <g class="mascot-happy-eyes">
+                  <path class="mascot-happy-eye" d="M 44 59.5 Q 50.25 51 56.5 59.5"/>
+                  <path class="mascot-happy-eye" d="M 63.5 59.5 Q 69.75 51 76 59.5"/>
+                </g>
+              </g>
+              <g class="mascot-ring-anim">
+                <g transform="rotate(-22 60 60)">
+                  <path d="M 7 59.5 A 53 17 0 0 0 113 59.5 L 103.5 59.5 A 43.5 9.5 0 0 1 16.5 59.5 Z" fill="url(#rf)"/>
+                </g>
+              </g>
+            </g>
+          </g>
+        </svg>
+      </div>
+      <button id="close-widget" class="close-btn" type="button" title="Убрать планетку с экрана">✕</button>
+    </div>
+  </div>
+
+  <script>
+    const box = document.getElementById('planet-box');
+    const planet = document.getElementById('planet');
+    const eyes = document.getElementById('eyes');
+    const closeBtn = document.getElementById('close-widget');
+
+    let animEnabled = true;
+    let blinkTimer = null;
+    let happyTimer = null;
+    let activePointerId = null;
+
+    function setAnim(enabled) {
+      animEnabled = Boolean(enabled);
+      document.documentElement.classList.toggle('mascot-static', !animEnabled);
+      clearTimeout(blinkTimer);
+      if (animEnabled) scheduleBlink();
+      else {
+        planet.classList.remove('is-blinking', 'is-squint', 'is-happy', 'is-bouncing');
+        eyes.style.transform = '';
+      }
+    }
+
+    function scheduleBlink() {
+      clearTimeout(blinkTimer);
+      if (!animEnabled) return;
+      blinkTimer = setTimeout(() => {
+        if (!animEnabled) return;
+        if (!planet.classList.contains('is-happy')) planet.classList.add('is-blinking');
+        setTimeout(() => {
+          planet.classList.remove('is-blinking');
+          scheduleBlink();
+        }, 140);
+      }, 3400 + Math.random() * 3400);
+    }
+
+    function playHappy() {
+      if (!animEnabled) return;
+      clearTimeout(happyTimer);
+      planet.classList.remove('is-happy', 'is-bouncing', 'is-squint');
+      void planet.offsetWidth;
+      planet.classList.add('is-happy', 'is-bouncing');
+      happyTimer = setTimeout(() => planet.classList.remove('is-happy', 'is-bouncing'), 800);
+    }
+
+    // Прищур и слежение при наведении
+    planet.addEventListener('mouseenter', () => {
+      if (animEnabled && activePointerId === null && !planet.classList.contains('is-happy')) {
+        planet.classList.add('is-squint');
+      }
+    });
+    planet.addEventListener('mousemove', (e) => {
+      if (!animEnabled || activePointerId !== null) return;
+      const r = planet.getBoundingClientRect();
+      const dx = e.clientX - (r.left + r.width / 2);
+      const dy = e.clientY - (r.top + r.height / 2);
+      const dist = Math.hypot(dx, dy);
+      const angle = Math.atan2(dy, dx);
+      const f = Math.min(1, dist / (r.width * 0.45));
+      eyes.style.transform = `translate(${(Math.cos(angle) * 5 * f).toFixed(2)}px, ${(Math.sin(angle) * 5 * f).toFixed(2)}px)`;
+    });
+    planet.addEventListener('mouseleave', () => {
+      planet.classList.remove('is-squint');
+      eyes.style.transform = '';
+    });
+
+    // Перетаскивание обрабатывается в main-процессе через screen.getCursorScreenPoint()
+    planet.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      activePointerId = e.pointerId;
+      box.classList.add('dragging');
+      planet.classList.remove('is-squint');
+      try { planet.setPointerCapture(e.pointerId); } catch {}
+      window.mascotApi.dragStart();
+    });
+
+    async function finishDrag(e, canceled) {
+      if (activePointerId === null || (e && e.pointerId !== undefined && e.pointerId !== activePointerId)) return;
+      const pid = activePointerId;
+      activePointerId = null;
+      box.classList.remove('dragging');
+      try { planet.releasePointerCapture(pid); } catch {}
+      const res = await window.mascotApi.dragEnd().catch(() => ({ moved: false }));
+      if (!canceled && !res?.moved) {
+        playHappy();
+        window.mascotApi.toggleChat();
+      }
+    }
+
+    planet.addEventListener('pointerup', (e) => finishDrag(e, false));
+    planet.addEventListener('pointercancel', (e) => finishDrag(e, true));
+    window.addEventListener('blur', () => { if (activePointerId !== null) finishDrag(null, true); });
+
+    closeBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
+    closeBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      window.mascotApi.disableWidget();
+    });
+
+    window.mascotApi.onAnimChanged((enabled) => setAnim(enabled));
+    window.mascotApi.getState().then((st) => setAnim(st?.mascotAnimation !== false)).catch(() => setAnim(true));
+  </script>
+</body>
+</html>

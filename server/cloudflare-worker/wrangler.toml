@@ -1,0 +1,12 @@
+name = "ai-overlay-beta-gateway"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+
+[vars]
+DAILY_TOKEN_LIMIT = "25000"
+
+# Необязательно: подключите KV для строгого учёта дневных квот между перезапусками Worker
+# Создайте namespace: wrangler kv namespace create QUOTA_KV
+# [[kv_namespaces]]
+# binding = "QUOTA_KV"
+# id = "ВСТАВЬТЕ_ID_KV"
